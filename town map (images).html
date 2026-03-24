@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>City Explorer</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', 'Arial Rounded MT Bold', cursive, sans-serif;
+      background: linear-gradient(135deg, #f59e0b 0%, #ec4899 100%);
+      height: 100%;
+      overflow: hidden;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    .game-container {
+      background: white;
+      padding: 15px;
+      height: 100%;
+      display: flex;
+      gap: 15px;
+      width: 100%;
+    }
+
+    h1 {
+      text-align: center;
+      color: #f59e0b;
+      margin: 0 0 10px 0;
+      font-size: 20px;
+    }
+
+    .target-room {
+      text-align: center;
+      color: #ec4899;
+      font-size: 14px;
+      margin-bottom: 10px;
+      font-weight: bold;
+      padding: 10px;
+      background: #fce7f3;
+      border-radius: 10px;
+    }
+
+    .game-layout {
+      display: flex;
+      gap: 15px;
+      height: 100%;
+      width: 100%;
+    }
+
+    .grid-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      grid-template-rows: repeat(12, 1fr);
+      gap: 0;
+      background: #d3d3d3;
+      padding: 8px;
+      border-radius: 10px;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.1);
+      max-height: 100%;
+      max-width: 100%;
+      aspect-ratio: 11 / 12;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      background: white;
+      border: 1.5px solid #cccccc;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.3s ease;
+      overflow: hidden; /* Keeps images inside the bounds */
+    }
+
+    .building-img {
+      width: 90%;
+      height: 90%;
+      object-fit: contain;
+    }
+
+    .cell.hallway {
+      background: #c0c0c0;
+      border: 1px solid #a9a9a9;
+      border-radius: 0;
+    }
+
+    .cell.room {
+      background: #f9fafb;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 6px;
+    }
+
+    .cell.target {
+      background: #fff7ed;
+      border-color: #f97316;
+      box-shadow: 0 0 15px rgba(249, 115, 22, 0.4);
+    }
+
+    .cell.visited {
+      background: #f0fdf4;
+    }
+
+    .car-character {
+      width: 80%;
+      height: 80%;
+      z-index: 10;
+      transition: transform 0.3s ease;
+      filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.3));
+    }
+
+    .right-panel {
+      width: 320px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .control-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .commands-section {
+      background: #fef3c7;
+      padding: 12px;
+      border-radius: 10px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .commands-section h3 {
+      margin: 0 0 8px 0;
+      color: #92400e;
+      font-size: 14px;
+    }
+
+    .command-buttons {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      justify-content: center;
+    }
+
+    .command-btn {
+      background: #f59e0b;
+      color: white;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 24px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      flex: 1;
+    }
+
+    .command-btn:hover {
+      background: #d97706;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+    }
+
+    .command-list {
+      background: white;
+      border-radius: 8px;
+      padding: 8px;
+      min-height: 60px;
+      max-height: 120px;
+      overflow-y: auto;
+      border: 2px solid #fde68a;
+      flex: 1;
+    }
+
+    .command-item {
+      background: #fef3c7;
+      padding: 6px 10px;
+      margin-bottom: 6px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 18px;
+      color: #92400e;
+    }
+
+    .remove-btn {
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .run-btn {
+      background: #10b981;
+      color: white;
+    }
+
+    .reset-btn {
+      background: #6b7280;
+      color: white;
+    }
+
+    .message {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .message.success {
+      background: #d1fae5;
+      color: #065f46;
+      border: 2px solid #10b981;
+      display: block;
+    }
+
+    .message.error {
+      background: #fee2e2;
+      display: flex;
+    }
+
+    .message-text {
+      font-size: 80px;
+      font-weight: bold;
+      color: #991b1b;
+      text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .celebration {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #fbbf24 0%, #ec4899 50%, #8b5cf6 100%);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      animation: celebrationPulse 1s ease-in-out infinite;
+    }
+
+    .celebration.show {
+      display: flex;
+    }
+
+    .celebration-text {
+      font-size: 120px;
+      font-weight: bold;
+      color: white;
+      text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.3);
+      animation: celebrationBounce 0.8s ease-in-out infinite;
+    }
+
+    @keyframes celebrationPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.95; }
+    }
+
+    @keyframes celebrationBounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+  </style>
+  <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="celebration" id="celebration">
+   <div class="celebration-text">GOOD JOB!</div>
+  </div>
+  <div class="game-container">
+   <div class="game-layout">
+    <div class="grid-container">
+     <div class="grid" id="grid"></div>
+    </div>
+    <div class="right-panel">
+     <h1 id="game-title">🚗 City Explorer</h1>
+     <div class="target-room" id="target-display">
+      Go to: <span id="target-name"></span>
+     </div>
+     <div class="control-panel">
+      <div class="commands-section">
+       <h3>📝 Add Commands</h3>
+       <div class="command-buttons">
+         <button class="command-btn" onclick="addCommand('left')">⬅️</button> 
+         <button class="command-btn" onclick="addCommand('forward')">⬆️</button> 
+         <button class="command-btn" onclick="addCommand('right')">➡️</button> 
+         <button class="command-btn" style="background: #ec4899" onclick="addCommand('stop')">🛑</button>
+       </div>
+       <h3>📋 Your Program</h3>
+       <div class="command-list" id="command-list">
+        <div style="color: #9ca3af; text-align: center; font-size: 11px;">No commands yet</div>
+       </div>
+       <div class="action-buttons">
+         <button class="action-btn run-btn" onclick="runProgram()">▶️ Run</button> 
+         <button class="action-btn reset-btn" onclick="resetGame()">🔄 Reset</button>
+       </div>
+      </div>
+      <div class="message" id="message"></div>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <script>
+    // --- USER CONFIGURATION ---
+    // 1. Replace this URL with your car image
+    const carImageUrl = "car.png"; 
+
+    // 2. Replace these URLs with your building images
+    const locations = [
+      { name: "House", image:"house.png" },
+      { name: "Post Office", image:"post-office.png" },
+      { name: "Police Station", image:"police-station.png" },
+      { name: "Fire Station", image: "fire-station.png" },
+      { name: "Supermarket", image: "supermarket.png" },
+      { name: "Library", image: "library.png" },
+      { name: "Elementary School", image: "elementary-school.png" },
+      { name: "Restaurant", image: "restaurant.png" },
+      { name: "Museum", image: "museum.png" },
+      { name: "Amusement Park", image: "amusement-park.png" },
+      { name: "Hospital", image: "hospital.png" },
+      { name: "Flower Shop", image: "flower shop.png" },
+      { name: "Swimming Pool", image: "pool.png" },
+      { name: "Zoo", image: "zoo.png" },
+      { name: "Aquarium", image: "aquarium.png" },
+      { name: "Bakery", image: "bakery.png" },
+      { name: "Bookstore", image: "bookstore.png" },
+      { name: "Castle", image: "castle.png" },
+      { name: "Coffee Shop", image: "coffee-shop.png" },
+      { name: "Community Center", image: "community-center.png" },
+      { name: "Convenience Store", image: "convenience-store.png" },
+      { name: "Farm", image: "farm.png" },
+      { name: "Bus Stop", image: "bus-stop.png" },
+      { name: "Fish Shop", image: "fish-shop.png" },
+      { name: "Movie Theater", image: "movie-theater.png" },
+      { name: "Park", image: "park.png" },
+      { name: "Police Box", image: "police-box.png" },
+      { name: "Shopping Center", image: "shopping-center.png" },
+      { name: "Shrine", image: "shrine.png" },
+      { name: "Stadium", image: "stadium.png" },
+      { name: "Station", image: "station.png" },
+      { name: "Stationary Shop", image: "stationary-shop.png" },
+      { name: "Department Store", image: "department-store.png" },
+      { name: "Toy Store", image: "toystore.png" },
+      { name: "Junior High School", image: "junior-high-school.png" },
+      { name: "Gas Station", image: "gas-station.png" },
+      { name: "Start Point", image: "start.png" }
+    ];
+    // --------------------------
+
+    let gridData = [];
+    let commands = [];
+    let playerPos = { row: 11, col: 5 };
+    let playerDirection = 0; // 0: North, 1: East, 2: South, 3: West
+    let targetRoom = null;
+    let isRunning = false;
+    let visitedCells = new Set();
+
+    function initGrid() {
+      gridData = [];
+      const shuffledLocations = [...locations.slice(0, -1)].sort(() => Math.random() - 0.5);
+      let locationIndex = 0;
+      
+      for (let row = 0; row < 12; row++) {
+        for (let col = 0; col < 11; col++) {
+          if (row === 11 && col === 5) {
+            gridData.push({ type: 'room', data: locations[locations.length - 1], index: -1 }); // Start
+          } else if (row === 11) {
+            gridData.push({ type: 'hallway', data: null });
+          } else if (row % 2 === 0 && col % 2 === 0) {
+            gridData.push({ 
+              type: 'room', 
+              data: shuffledLocations[locationIndex % shuffledLocations.length],
+              index: locationIndex
+            });
+            locationIndex++;
+          } else {
+            gridData.push({ type: 'hallway', data: null });
+          }
+        }
+      }
+      
+      do {
+        const randomRow = Math.floor(Math.random() * 6) * 2;
+        const randomCol = Math.floor(Math.random() * 6) * 2;
+        targetRoom = randomRow * 11 + randomCol;
+      } while (targetRoom === 126);
+      
+      renderGrid();
+      updateTargetDisplay();
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      
+      for (let i = 0; i < 132; i++) {
+        const cell = document.createElement('div');
+        const cellData = gridData[i];
+        
+        if (cellData.type === 'hallway') {
+          cell.className = 'cell hallway';
+        } else {
+          cell.className = 'cell room';
+          if (i === targetRoom) cell.classList.add('target');
+          
+          const img = document.createElement('img');
+          img.src = cellData.data.image;
+          img.className = 'building-img';
+          cell.appendChild(img);
+        }
+        
+        if (visitedCells.has(i)) cell.classList.add('visited');
+        
+        if (i === playerPos.row * 11 + playerPos.col) {
+          const carImg = document.createElement('img');
+          carImg.src = carImageUrl;
+          carImg.className = 'car-character';
+          const rotations = [0, 90, 180, 270];
+          carImg.style.transform = `rotate(${rotations[playerDirection]}deg)`;
+          cell.appendChild(carImg);
+        }
+        
+        grid.appendChild(cell);
+      }
+    }
+
+    function updateTargetDisplay() {
+      const targetData = gridData[targetRoom];
+      document.getElementById('target-name').textContent = targetData.data.name;
+    }
+
+    function addCommand(cmd) {
+      if (isRunning) return;
+      commands.push(cmd);
+      updateCommandList();
+    }
+
+    function updateCommandList() {
+      const list = document.getElementById('command-list');
+      if (commands.length === 0) {
+        list.innerHTML = '<div style="color: #9ca3af; text-align: center; font-size: 11px;">No commands yet</div>';
+        return;
+      }
+      list.innerHTML = '';
+      commands.forEach((cmd, index) => {
+        const item = document.createElement('div');
+        item.className = 'command-item';
+        const cmdIcons = { 'forward': '⬆️', 'left': '⬅️', 'right': '➡️', 'stop': '🛑' };
+        item.innerHTML = `<span>${index + 1}. ${cmdIcons[cmd]}</span>`;
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'remove-btn';
+        removeBtn.textContent = '✕';
+        removeBtn.onclick = () => removeCommand(index);
+        item.appendChild(removeBtn);
+        list.appendChild(item);
+      });
+    }
+
+    function removeCommand(index) {
+      if (isRunning) return;
+      commands.splice(index, 1);
+      updateCommandList();
+    }
+
+    async function runProgram() {
+      if (isRunning || commands.length === 0) return;
+      isRunning = true;
+      hideMessage();
+      
+      try {
+        for (let i = 0; i < commands.length; i++) {
+          const cmd = commands[i];
+          if (cmd === 'forward') await moveForward();
+          else if (cmd === 'left') playerDirection = (playerDirection + 3) % 4;
+          else if (cmd === 'right') playerDirection = (playerDirection + 1) % 4;
+          else if (cmd === 'stop') break;
+          
+          renderGrid();
+          await new Promise(r => setTimeout(r, 500));
+          
+          if (playerPos.row * 11 + playerPos.col === targetRoom) {
+            showCelebration();
+            isRunning = false;
+            return;
+          }
+        }
+      } catch (e) {
+        renderGrid();
+        isRunning = false;
+        return;
+      }
+      
+      if (playerPos.row * 11 + playerPos.col !== targetRoom) {
+        showMessage('error', '❌ Try again!');
+      }
+      isRunning = false;
+    }
+
+    async function moveForward() {
+      visitedCells.add(playerPos.row * 11 + playerPos.col);
+      let newRow = playerPos.row;
+      let newCol = playerPos.col;
+      
+      if (playerDirection === 0) newRow--;
+      else if (playerDirection === 1) newCol++;
+      else if (playerDirection === 2) newRow++;
+      else if (playerDirection === 3) newCol--;
+      
+      if (newRow < 0 || newRow > 11 || newCol < 0 || newCol > 10) {
+        showMessage('error', '❌ Off road!');
+        throw new Error('Off bounds');
+      }
+
+      const newPos = newRow * 11 + newCol;
+      const newCell = gridData[newPos];
+      
+      // Allow entering the target building only from the south (bottom)
+      if (newPos === targetRoom) {
+        if (playerDirection === 0 && (playerPos.row === newRow + 1)) {
+          playerPos.row = newRow;
+          playerPos.col = newCol;
+        } else {
+          showMessage('error', '❌ Use the entrance!');
+          throw new Error('Wrong entry');
+        }
+      } else if (newCell.type === 'hallway') {
+        playerPos.row = newRow;
+        playerPos.col = newCol;
+      } else {
+        showMessage('error', '❌ Crash!');
+        throw new Error('Hit building');
+      }
+    }
+
+    function resetGame() {
+      if (isRunning) return;
+      playerPos = { row: 11, col: 5 };
+      playerDirection = 0;
+      commands = [];
+      visitedCells.clear();
+      hideMessage();
+      updateCommandList();
+      initGrid();
+    }
+
+    function showCelebration() {
+      const celebration = document.getElementById('celebration');
+      celebration.classList.add('show');
+      setTimeout(() => celebration.classList.remove('show'), 3000);
+    }
+
+    function showMessage(type, text) {
+      const msg = document.getElementById('message');
+      msg.className = `message ${type}`;
+      msg.innerHTML = `<div class="message-text">${text}</div>`;
+      if (type === 'error') setTimeout(hideMessage, 2000);
+    }
+
+    function hideMessage() {
+      const msg = document.getElementById('message');
+      msg.className = 'message';
+    }
+
+    initGrid();
+  </script>
+ </body>
+</html>
